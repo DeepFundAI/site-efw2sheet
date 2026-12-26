@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline EFW2 Pre-AccuWage Validator (TY2026) — EFW2Sheet Local</title>
+  <meta name="description" content="Catch 512-byte length errors, invalid SSNs, $184,500 SS cap overages, missing Box 14b TTOC, invalid RE PIN Luhn digits, and RT/RU/RF total mismatches offline before SSA AccuWage.">
+  <link rel="canonical" href="https://efw2.deepfundai.com/efw2-accuwage-validator-offline/">
+  <meta property="og:title" content="Offline EFW2 Pre-AccuWage Validator — Catch W-2 Errors Before BSO Upload">
+  <meta property="og:description" content="20+ deterministic SSA Pub 42-007 TY2026 audit checks with clickable 1-512 byte slice highlighting in browser RAM.">
+  <meta property="og:url" content="https://efw2.deepfundai.com/efw2-accuwage-validator-offline/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310b981'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='13' fill='%23062118'%3EW2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/landing.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">W2</span><span>EFW2Sheet <span class="brand-sub">Local</span></span></a>
+      <div class="topbar-actions">
+        <span class="pill pill-ok pill-desktop">20+ Deterministic Rules</span>
+        <a class="btn btn-primary" href="/?tab=inspect&amp;sample=defects">Run Defect Demo</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="seo-hero">
+      <span class="pill pill-warn">Pre-AccuWage Offline Audit · Zero BSO Login Needed</span>
+      <h1>Validate SSA EFW2 Files Offline Before Uploading to AccuWage Online</h1>
+      <p>SSA AccuWage Online requires an active Business Services Online login and only validates files one upload at a time. Catch structural, byte-length, SSN, Social Security wage cap, TY2026 OBBBA TTOC/PIN, and RT/RU/RF balance defects locally in milliseconds.</p>
+      <div class="seo-cta-row">
+        <a class="btn btn-primary" href="/?tab=inspect&amp;sample=defects">Inspect TY2026 Defects Sample</a>
+        <a class="btn" href="/?tab=inspect">Upload Your Own EFW2 File</a>
+      </div>
+    </section>
+    <section class="seo-grid">
+      <article class="seo-box">
+        <h2>Structural &amp; Byte-Level Checks</h2>
+        <ul>
+          <li>Exact <strong>512-byte</strong> record length, 7-bit printable ASCII, and <code>CRLF (\r\n)</code> line-ending verification.</li>
+          <li>Mandatory <code>RA</code> first record, single <code>RF</code> final record, and <code>RE &rarr; RT</code> / <code>RO &rarr; RU</code> pairing integrity.</li>
+          <li>Click any diagnostic finding to highlight the exact offending byte span in the 1&ndash;512 Byte Slice Inspector.</li>
+        </ul>
+      </article>
+      <article class="seo-box">
+        <h2>TY2026 Tax Math &amp; OBBBA Rules</h2>
+        <ul>
+          <li>Flags disallowed SSN ranges (<code>000</code>, <code>666</code>, <code>900&ndash;999</code>, group <code>00</code>, serial <code>0000</code>, all identical digits) and invalid EIN prefixes.</li>
+          <li>Enforces TY2026 <strong>$184,500</strong> (and TY2025 $176,100) Social Security wage cap, 6.2% SS tax math, and 1.45% + 0.9% Additional Medicare Tax checks.</li>
+          <li>Flags <code>RO Code TP &gt; 0</code> missing <code>RW 490&ndash;492</code> Box 14b TTOC, invalid <code>RE 319&ndash;328</code> Luhn PINs, and retired <code>RO 23&ndash;33</code> values.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-links">
+        <a href="/">Workbench</a>
+        <a href="/efw2-to-excel-csv-converter/">EFW2 to Excel CSV Converter</a>
+        <a href="/csv-to-efw2-generator-2026/">CSV to EFW2 Generator (TY2026)</a>
+        <a href="/w2-form-941-reconciliation-tool/">W-2 &amp; Form 941 Reconciler</a>
+        <a href="https://clear835.deepfundai.com/" rel="noopener">Clear835</a>
+        <a href="https://claim1500.deepfundai.com/" rel="noopener">Claim1500</a>
+        <a href="mailto:support@deepfundai.com">support@deepfundai.com</a>
+      </div>
+      <p>EFW2Sheet Local is a browser-local utility enforced by <code>CSP connect-src 'none'</code>. Not an IRS/SSA-authorized transmitter or tax advisor. Verify final filings in SSA AccuWage Online.</p>
+    </div>
+  </footer>
+</body>
+</html>

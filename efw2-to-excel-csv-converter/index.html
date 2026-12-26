@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EFW2 to Excel CSV Converter (Offline, Zero SSN Upload) — EFW2Sheet Local</title>
+  <meta name="description" content="Convert SSA Pub 42-007 512-byte EFW2 files into clean Excel-ready CSV spreadsheets locally in your browser. Zero SSN upload, UTF-8 BOM, formula-injection neutralization.">
+  <link rel="canonical" href="https://efw2.deepfundai.com/efw2-to-excel-csv-converter/">
+  <meta property="og:title" content="EFW2 to Excel CSV Converter — 100% Browser-Local &amp; Zero SSN Upload">
+  <meta property="og:description" content="Inspect every 1-512 byte position of RA, RE, RW, RO, RT, RU, RF records and export safe Excel CSV locally in RAM.">
+  <meta property="og:url" content="https://efw2.deepfundai.com/efw2-to-excel-csv-converter/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310b981'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='13' fill='%23062118'%3EW2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/landing.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">W2</span><span>EFW2Sheet <span class="brand-sub">Local</span></span></a>
+      <div class="topbar-actions">
+        <span class="pill pill-ok pill-desktop">CSP connect-src 'none'</span>
+        <a class="btn btn-primary" href="/?tab=inspect">Open EFW2 Converter</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="seo-hero">
+      <span class="pill pill-ok">Reverse EFW2 Parser · SSA Pub 42-007 TY2026 &amp; TY2025</span>
+      <h1>Convert 512-Byte SSA EFW2 Files to Excel CSV Without Uploading SSNs</h1>
+      <p>Payroll teams and CPAs frequently inherit raw <code>W2REPORT.txt</code> files with zero readable columns. EFW2Sheet Local decodes every fixed-width <code>RA</code>, <code>RE</code>, <code>RW</code>, <code>RO</code>, <code>RT</code>, <code>RU</code>, and <code>RF</code> record in browser RAM and exports clean, formula-safe Excel CSVs.</p>
+      <div class="seo-cta-row">
+        <a class="btn btn-primary" href="/?tab=inspect">Inspect &amp; Export CSV Now</a>
+        <a class="btn" href="/?tab=inspect&amp;sample=defects">Try TY2026 Defect Audit Sample</a>
+      </div>
+    </section>
+    <section class="seo-grid">
+      <article class="seo-box">
+        <h2>Full TY2026 OBBBA Column Decoding</h2>
+        <ul>
+          <li>Extracts Box 1&ndash;7, Box 8 Allocated Tips, Box 10 Dependent Care, and Box 12 D/W/DD/AA directly from <code>RW</code> and <code>RO</code>.</li>
+          <li>Decodes Tax Year 2026 <code>RO 155-253</code> split Code A &amp; B uncollected tip taxes, Code <code>J/K/L/P</code>, Code <code>TA</code> Trump Account, Code <code>TP</code> Cash Tips, and Code <code>TT</code> Qualified Overtime.</li>
+          <li>Reads <code>RW 490-495</code> Box 14b Treasury Tipped Occupation Codes (TTOC) and <code>RE 319-328</code> Employer Signature PIN.</li>
+          <li>Safely skips and reports state <code>RS</code>/<code>RV</code> records without breaking federal totals.</li>
+        </ul>
+      </article>
+      <article class="seo-box">
+        <h2>Built for CPA Security &amp; Excel Hygiene</h2>
+        <ul>
+          <li><strong>Zero Upload:</strong> Strict HTTP <code>Content-Security-Policy: connect-src 'none'</code> makes outbound transmission impossible.</li>
+          <li><strong>Excel Formula Guard:</strong> Neutralizes leading <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code> cells and writes UTF-8 BOM for clean Excel opening.</li>
+          <li><strong>Penny-Exact Integer Math:</strong> Uses BigInt integer cents so multi-million-dollar payroll files never suffer floating-point rounding errors.</li>
+          <li><strong>One-Click RAM Purge:</strong> Clear all SSNs from memory instantly when switching clients.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-links">
+        <a href="/">Workbench</a>
+        <a href="/csv-to-efw2-generator-2026/">CSV to EFW2 Generator (TY2026)</a>
+        <a href="/efw2-accuwage-validator-offline/">Offline Pre-AccuWage Validator</a>
+        <a href="/w2-form-941-reconciliation-tool/">W-2 &amp; Form 941 Reconciler</a>
+        <a href="https://clear835.deepfundai.com/" rel="noopener">Clear835</a>
+        <a href="https://claim1500.deepfundai.com/" rel="noopener">Claim1500</a>
+        <a href="mailto:support@deepfundai.com">support@deepfundai.com</a>
+      </div>
+      <p>EFW2Sheet Local is a browser-local utility enforced by <code>CSP connect-src 'none'</code>. Not an IRS/SSA-authorized transmitter or tax advisor. Verify final filings in SSA AccuWage Online.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EFW2Sheet Local — Offline SSA Pub 42-007 TY2026 EFW2 Converter, Validator &amp; Form 941 Reconciler</title>
+  <meta name="description" content="100% browser-local SSA Pub 42-007 (TY2026 &amp; TY2025) 512-byte EFW2 converter, reverse Excel CSV exporter, Pre-AccuWage validator, and Form 941 reconciler. Zero SSN uploads.">
+  <link rel="canonical" href="https://efw2.deepfundai.com/">
+  <meta property="og:title" content="EFW2Sheet Local — Offline SSA TY2026 512-Byte EFW2 &amp; Form 941 Workbench">
+  <meta property="og:description" content="Convert CSV to 512-byte EFW2, reverse EFW2 to Excel CSV, run 20+ Pre-AccuWage checks, and reconcile Q1-Q4 Form 941 locally in RAM.">
+  <meta property="og:url" content="https://efw2.deepfundai.com/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310b981'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='13' fill='%23062118'%3EW2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles-base.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">W2</span>
+        <span>EFW2Sheet <span class="brand-sub">Local</span></span>
+      </a>
+      <div class="topbar-actions">
+        <span class="pill pill-ok pill-desktop" id="cspBadge">CSP connect-src 'none' · RAM Only</span>
+        <button type="button" class="btn-danger" id="clearRamBtn" aria-label="Clear SSNs from RAM">Clear <span class="hide-sm">SSNs from </span>RAM</button>
+        <button type="button" class="btn-ghost" id="openPricingBtn" aria-label="Pricing $24.90">Pricing<span class="hide-sm"> ($24.90)</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1>SSA Pub 42-007 (TY2026) 512-Byte EFW2 Workbench</h1>
+        <p>Bidirectional EFW2 &harr; Excel CSV converter, 20+ Pre-AccuWage audit checks (OBBBA Box 12 TA/TP/TT, Box 14b TTOC, RE Signature PIN), and Q1&ndash;Q4 Form 941 penny-exact reconciliation. Runs 100% locally in your browser.</p>
+      </div>
+      <div class="year-bar">
+        <label for="taxYearSelect">Tax Year Spec</label>
+        <select id="taxYearSelect">
+          <option value="2026" selected>TY2026 ($184,500 SS Cap)</option>
+          <option value="2025">TY2025 ($176,100 SS Cap)</option>
+        </select>
+        <button type="button" id="revealSsnBtn">Reveal SSNs</button>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Workbench Views">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="inspect">1. Inspect<span class="hide-sm"> &amp; Reverse</span></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="generate">2. CSV &rarr; EFW2</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="reconcile">3. Form 941</button>
+    </nav>
+
+    <section id="panelInspect">
+      <div class="card">
+        <div class="card-head">
+          <h2>Load EFW2 (.txt / .efw2) &amp; Run Pre-AccuWage Audit</h2>
+          <div class="toolbar">
+            <label class="btn btn-primary file-label" for="efw2FileInput">Upload EFW2 File</label>
+            <input type="file" id="efw2FileInput" class="sr-only" accept=".txt,.efw2,.dat,text/plain">
+            <button type="button" id="loadCleanBtn">Sample: TY2026 Clean</button>
+            <button type="button" id="loadDefectBtn">Sample: TY2026 Defects</button>
+            <button type="button" id="exportCsvBtn">Export Safe Excel CSV</button>
+          </div>
+        </div>
+        <div class="notice" id="inspectStatus">Loading synthetic TY2026 sample in RAM...</div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="card-head"><h3>Pre-AccuWage Validation Findings (Click row to jump to byte slice)</h3></div>
+        <div class="table-wrap">
+          <table class="stack-mobile">
+            <thead><tr><th>Severity</th><th>Rule</th><th>Line / Rec</th><th>Byte Pos</th><th>Diagnostic</th></tr></thead>
+            <tbody id="issuesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>1&ndash;512 Byte Record Slice Inspector</h2>
+          <select id="sliceSelect" aria-label="Select EFW2 Record Line"></select>
+        </div>
+        <div class="raw-strip" id="rawStrip"></div>
+        <div class="table-wrap">
+          <table class="stack-mobile">
+            <thead><tr><th>Byte Range</th><th>SSA Field</th><th>Raw Fixed Slice</th><th>Decoded Value</th></tr></thead>
+            <tbody id="sliceBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Employee Wage Ledger (RW + Optional RO)</h2></div>
+        <div class="table-wrap">
+          <table class="stack-mobile">
+            <thead><tr><th>EIN</th><th>SSN</th><th>Employee</th><th class="num">Box 1</th><th class="num">Box 2</th><th class="num">Box 3 SS</th><th class="num">Box 7 Tips</th><th>TY2026 RO</th><th>Box 14b TTOC</th></tr></thead>
+            <tbody id="empBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="panelGenerate" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>CSV &rarr; 512-Byte SSA EFW2 Generator</h2>
+          <div class="toolbar">
+            <label class="btn btn-primary file-label" for="csvFileInput">Upload Payroll CSV</label>
+            <input type="file" id="csvFileInput" class="sr-only" accept=".csv,text/csv">
+            <button type="button" id="loadCsvSampleBtn">Load 12-Employee TY2026 CSV Sample</button>
+            <button type="button" id="downloadTemplateBtn">Download CSV Template</button>
+          </div>
+        </div>
+        <div class="notice" id="genFileStatus">Upload your payroll CSV or load the 12-employee synthetic sample.</div>
+        <div class="form-grid">
+          <div class="field"><label for="genSubEin">Submitter EIN (RA 3-11)</label><input id="genSubEin" type="text" maxlength="10"></div>
+          <div class="field"><label for="genUserId">BSO User ID (RA 12-19)</label><input id="genUserId" type="text" maxlength="8"></div>
+          <div class="field"><label for="genEmpEin">Employer EIN (RE 8-16)</label><input id="genEmpEin" type="text" maxlength="10"></div>
+          <div class="field"><label for="genEmpName">Employer Name (RE 40-96)</label><input id="genEmpName" type="text" maxlength="57"></div>
+          <div class="field"><label for="genAddress">Street Address</label><input id="genAddress" type="text" maxlength="22"></div>
+          <div class="field"><label for="genCity">City</label><input id="genCity" type="text" maxlength="22"></div>
+          <div class="field"><label for="genState">State (2-letter)</label><input id="genState" type="text" maxlength="2"></div>
+          <div class="field"><label for="genZip">ZIP (5-digit)</label><input id="genZip" type="text" maxlength="5"></div>
+          <div class="field"><label for="genContactName">Contact Name</label><input id="genContactName" type="text" maxlength="27"></div>
+          <div class="field"><label for="genContactPhone">Contact Phone</label><input id="genContactPhone" type="text" maxlength="15"></div>
+          <div class="field"><label for="genContactEmail">Contact Email</label><input id="genContactEmail" type="email" maxlength="40"></div>
+          <div class="field"><label for="genKindEmp">Kind of Employer (RE 174)</label><select id="genKindEmp"><option value="N">N — Regular</option><option value="T">T — 501(c) Non-Govt</option><option value="S">S — State/Local Govt</option><option value="Y">Y — State/Local 501(c)</option><option value="F">F — Federal Govt</option></select></div>
+          <div class="field"><label for="genEmpCode">Employment Code (RE 219)</label><select id="genEmpCode"><option value="R">R — Regular (Form 941)</option><option value="F">F — Regular (Form 944)</option><option value="A">A — Agriculture (943)</option><option value="H">H — Household (Sch H)</option><option value="M">M — Military</option><option value="Q">Q — Medicare Govt</option></select></div>
+          <div class="field"><label for="genPin">Employer Signature PIN (RE 319-328)</label><input id="genPin" type="text" maxlength="10" placeholder="S-123456-6"><span class="field-hint" id="pinHint">Optional TY2026 PIN</span></div>
+        </div>
+        <div class="card-head mt-14">
+          <span id="genSummary">Waiting for payroll CSV rows.</span>
+          <div class="toolbar">
+            <button type="button" class="btn-primary" id="downloadEfw2Btn" disabled>Download 512-Byte EFW2 (.txt)</button>
+            <button type="button" id="sendToInspectBtn" disabled>Send to Inspector</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="stack-mobile">
+            <thead><tr><th>SSN</th><th>Employee</th><th class="num">Box 1</th><th class="num">Box 3 SS</th><th class="num">Box 7 Tips</th><th class="num">TY2026 TP / TT</th><th>TTOC</th></tr></thead>
+            <tbody id="genPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="panelReconcile" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Form 941 (Q1&ndash;Q4) vs. W-2 / EFW2 RT Reconciliation</h2>
+          <div class="toolbar">
+            <span class="pill pill-ok" id="reconcileBadge">BALANCED</span>
+            <button type="button" id="fill941MatchBtn">Auto-Split Loaded EFW2</button>
+            <button type="button" id="export941CsvBtn">Export Audit CSV</button>
+            <button type="button" id="export941JsonBtn">Export Audit JSON</button>
+          </div>
+        </div>
+        <div class="notice" id="reconcileNotice" hidden></div>
+        <div class="table-wrap">
+          <table class="stack-mobile">
+            <thead><tr><th>Form 941 Line</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th></tr></thead>
+            <tbody id="q941GridBody"></tbody>
+          </table>
+        </div>
+        <div class="card-head"><h3>Penny-Exact Reconciliation Ledger (Integer Cents)</h3></div>
+        <div class="table-wrap">
+          <table class="stack-mobile">
+            <thead><tr><th>Form 941 Line</th><th>W-2 / EFW2 Ref</th><th class="num">Sum (Q1-Q4)</th><th class="num">EFW2 Total</th><th class="num">Variance</th><th>Status</th></tr></thead>
+            <tbody id="reconcileBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="pricingModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pricingTitle">
+      <div class="card-head">
+        <h2 id="pricingTitle">EFW2Sheet Local — Free Preview &amp; Planned One-Time Licenses</h2>
+        <button type="button" id="closePricingBtn" aria-label="Close pricing dialog">&times; Close</button>
+      </div>
+      <div class="notice"><strong>Free Preview Active ($0):</strong> Full bidirectional EFW2 conversion, Pre-AccuWage checks, and Form 941 reconciliation are unlocked locally right now with zero account required. Online checkout is currently disabled.</div>
+      <div class="pricing-grid" id="pricingTiers"></div>
+      <p class="field-hint" id="pricingAnchorNote"></p>
+      <p class="field-hint" id="pricingLegalNote"></p>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-links">
+        <a href="/efw2-to-excel-csv-converter/">EFW2 to Excel CSV Converter</a>
+        <a href="/csv-to-efw2-generator-2026/">CSV to EFW2 Generator (TY2026)</a>
+        <a href="/efw2-accuwage-validator-offline/">Offline Pre-AccuWage Validator</a>
+        <a href="/w2-form-941-reconciliation-tool/">W-2 &amp; Form 941 Reconciler</a>
+        <a href="https://clear835.deepfundai.com/" rel="noopener">Clear835 (Offline EDI 835)</a>
+        <a href="https://claim1500.deepfundai.com/" rel="noopener">Claim1500 (837P to CMS-1500)</a>
+        <a href="mailto:support@deepfundai.com">support@deepfundai.com</a>
+      </div>
+      <p>EFW2Sheet Local is an independent browser-local formatting and pre-check tool enforced by <code>CSP connect-src 'none'</code>. It is not an IRS/SSA-authorized e-file transmitter and does not provide tax or legal advice. Always run official SSA AccuWage Online via Business Services Online (BSO) prior to submission.</p>
+    </div>
+  </footer>
+  <script src="/checkout-config.js"></script>
+  <script type="module" src="/src/app.mjs"></script>
+</body>
+</html>

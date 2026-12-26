@@ -1,0 +1,37 @@
+/* EFW2Sheet Local — pSEO Landing Pages */
+.seo-hero { padding: 28px 0 18px; border-bottom: 1px solid var(--border); }
+.seo-hero h1 { margin: 8px 0 10px; font-size: 28px; line-height: 1.22; max-width: 820px; }
+.seo-hero p { margin: 0 0 16px; color: var(--muted); max-width: 760px; font-size: 15px; }
+.seo-cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.seo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.seo-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.seo-box h2 { margin: 0 0 8px; font-size: 17px; }
+.seo-box ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.seo-box li { margin-bottom: 6px; }
+.code-sample {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: #070b10;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  overflow-x: auto;
+  white-space: pre;
+  color: #a7f3d0;
+}
+
+@media (max-width: 720px) {
+  .seo-hero h1 { font-size: 22px; }
+  .seo-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>W-2 EFW2 &amp; Form 941 Quarterly Reconciliation Tool (Offline) — EFW2Sheet Local</title>
+  <meta name="description" content="Reconcile Q1-Q4 Form 941 Lines 2, 3, 5a, 5b, and 5c against your W-2 EFW2 RT totals to the exact penny locally in your browser. Export audit CSV and JSON reports.">
+  <link rel="canonical" href="https://efw2.deepfundai.com/w2-form-941-reconciliation-tool/">
+  <meta property="og:title" content="W-2 EFW2 &amp; Form 941 Quarterly Reconciliation Tool — Penny-Exact &amp; Local">
+  <meta property="og:description" content="Prevent IRS Combined Annual Wage Reporting (CAWR) penalty notices by reconciling Q1-Q4 Form 941 against EFW2 RT totals locally.">
+  <meta property="og:url" content="https://efw2.deepfundai.com/w2-form-941-reconciliation-tool/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310b981'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='13' fill='%23062118'%3EW2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/landing.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">W2</span><span>EFW2Sheet <span class="brand-sub">Local</span></span></a>
+      <div class="topbar-actions">
+        <span class="pill pill-ok pill-desktop">CAWR Variance Check</span>
+        <a class="btn btn-primary" href="/?tab=reconcile">Open 941 Reconciler</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="seo-hero">
+      <span class="pill pill-ok">Zero Floating-Point Drift · BigInt Integer Cents</span>
+      <h1>Reconcile Q1&ndash;Q4 Form 941 Against W-2 EFW2 Totals to the Penny</h1>
+      <p>Mismatches between annual W-2 totals submitted to SSA and quarterly Form 941 filings trigger IRS Combined Annual Wage Reporting (CAWR) notices. Load your EFW2 file, enter Q1&ndash;Q4 Form 941 totals, and export a client-ready reconciliation workpaper locally in seconds.</p>
+      <div class="seo-cta-row">
+        <a class="btn btn-primary" href="/?tab=reconcile">Launch Form 941 Reconciler</a>
+        <a class="btn" href="/csv-to-efw2-generator-2026/">Build TY2026 EFW2 from CSV</a>
+      </div>
+    </section>
+    <section class="seo-grid">
+      <article class="seo-box">
+        <h2>5 Mandatory Crosswalk Lines Checked</h2>
+        <ul>
+          <li>Form 941 <strong>Line 2</strong> vs. W-2 Box 1 (<code>RT 10&ndash;24</code>) Wages, tips &amp; other compensation.</li>
+          <li>Form 941 <strong>Line 3</strong> vs. W-2 Box 2 (<code>RT 25&ndash;39</code>) Federal income tax withheld.</li>
+          <li>Form 941 <strong>Line 5a Col 1</strong> vs. W-2 Box 3 (<code>RT 40&ndash;54</code>) Taxable Social Security wages.</li>
+          <li>Form 941 <strong>Line 5b Col 1</strong> vs. W-2 Box 7 (<code>RT 100&ndash;114</code>) Taxable Social Security tips.</li>
+          <li>Form 941 <strong>Line 5c Col 1</strong> vs. W-2 Box 5 (<code>RT 70&ndash;84</code>) Taxable Medicare wages &amp; tips.</li>
+        </ul>
+      </article>
+      <article class="seo-box">
+        <h2>Audit Workpapers Ready for Your Binder</h2>
+        <ul>
+          <li>Instant green/red variance highlighting down to <code>$0.01</code> using integer-cent math.</li>
+          <li>Download formula-safe <strong>CSV</strong> (UTF-8 BOM) or structured <strong>JSON</strong> audit receipts for CPA workpaper files.</li>
+          <li>Runs 100% locally in browser RAM with zero server logging or cloud storage.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-links">
+        <a href="/">Workbench</a>
+        <a href="/efw2-to-excel-csv-converter/">EFW2 to Excel CSV Converter</a>
+        <a href="/csv-to-efw2-generator-2026/">CSV to EFW2 Generator (TY2026)</a>
+        <a href="/efw2-accuwage-validator-offline/">Offline Pre-AccuWage Validator</a>
+        <a href="https://clear835.deepfundai.com/" rel="noopener">Clear835</a>
+        <a href="https://claim1500.deepfundai.com/" rel="noopener">Claim1500</a>
+        <a href="mailto:support@deepfundai.com">support@deepfundai.com</a>
+      </div>
+      <p>EFW2Sheet Local is a browser-local utility enforced by <code>CSP connect-src 'none'</code>. Not an IRS/SSA-authorized transmitter or tax advisor. Verify final filings in SSA AccuWage Online.</p>
+    </div>
+  </footer>
+</body>
+</html>

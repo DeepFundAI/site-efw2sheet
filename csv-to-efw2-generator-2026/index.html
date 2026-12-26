@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSV to EFW2 Generator (TY2026 SSA Pub 42-007 512-Byte) — EFW2Sheet Local</title>
+  <meta name="description" content="Generate SSA Pub 42-007 Tax Year 2026 512-byte EFW2 files from CSV in your browser. Supports $184,500 SS cap, RE Signature PIN, Box 14b TTOC, and Box 12 TA/TP/TT.">
+  <link rel="canonical" href="https://efw2.deepfundai.com/csv-to-efw2-generator-2026/">
+  <meta property="og:title" content="CSV to EFW2 Generator for Tax Year 2026 — Offline 512-Byte W-2 Builder">
+  <meta property="og:description" content="Turn payroll CSVs into strict 512-byte CRLF EFW2 files with automatic RT/RU/RF totals and zero server uploads.">
+  <meta property="og:url" content="https://efw2.deepfundai.com/csv-to-efw2-generator-2026/">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310b981'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='13' fill='%23062118'%3EW2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles-base.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/landing.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">W2</span><span>EFW2Sheet <span class="brand-sub">Local</span></span></a>
+      <div class="topbar-actions">
+        <span class="pill pill-ok pill-desktop">TY2026 Ready · $184,500 Cap</span>
+        <a class="btn btn-primary" href="/?tab=generate&amp;sample=csv">Open CSV Generator</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="seo-hero">
+      <span class="pill pill-ok">10-Return IRS E-File Mandate · TY2026 &amp; TY2025</span>
+      <h1>CSV to 512-Byte EFW2 Generator for SSA Tax Year 2026</h1>
+      <p>Employers filing 10 or more combined W-2/1099 returns must file electronically with SSA Business Services Online (BSO). Generate compliant 512-byte fixed-width ASCII <code>W2REPORT.txt</code> files directly from Excel CSV without paying $99&ndash;$399/year or uploading employee SSNs.</p>
+      <div class="seo-cta-row">
+        <a class="btn btn-primary" href="/?tab=generate&amp;sample=csv">Load 12-Employee TY2026 Sample</a>
+        <a class="btn" href="/efw2-accuwage-validator-offline/">Review 20+ Pre-AccuWage Checks</a>
+      </div>
+    </section>
+    <section class="seo-grid">
+      <article class="seo-box">
+        <h2>Tax Year 2026 Byte-Exact Specification</h2>
+        <ul>
+          <li><strong>RE 319&ndash;328:</strong> Optional Employer Signature PIN (<code>S-XXXXXX-Y</code>) with live Luhn checksum verification.</li>
+          <li><strong>RW 490&ndash;495:</strong> Primary and Secondary Box 14b Treasury Tipped Occupation Codes (TTOC).</li>
+          <li><strong>RO 155&ndash;253 &amp; RU 205&ndash;339:</strong> Split Code A/B uncollected tip taxes plus Codes <code>J</code>, <code>K</code>, <code>L</code>, <code>P</code>, <code>TA</code>, <code>TP</code>, and <code>TT</code> with matching 15-byte <code>RU</code> totals.</li>
+          <li><strong>Smart Omission:</strong> Automatically omits <code>RO</code> and <code>RU</code> records when optional balances are zero, preventing AccuWage all-zero rejections.</li>
+        </ul>
+      </article>
+      <article class="seo-box">
+        <h2>Multi-Employer &amp; Round-Trip Confidence</h2>
+        <ul>
+          <li>Groups payroll CSV rows by Employer EIN into clean <code>RE &rarr; RW [&rarr; RO] &rarr; RT [&rarr; RU]</code> blocks capped by a single <code>RF</code> record.</li>
+          <li>Every generated file is enforced to 512 printable ASCII bytes + <code>\r\n</code> CRLF line endings.</li>
+          <li>Click <strong>Send to Inspector</strong> to round-trip audit every byte slice before downloading for SSA AccuWage Online.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-links">
+        <a href="/">Workbench</a>
+        <a href="/efw2-to-excel-csv-converter/">EFW2 to Excel CSV Converter</a>
+        <a href="/efw2-accuwage-validator-offline/">Offline Pre-AccuWage Validator</a>
+        <a href="/w2-form-941-reconciliation-tool/">W-2 &amp; Form 941 Reconciler</a>
+        <a href="https://clear835.deepfundai.com/" rel="noopener">Clear835</a>
+        <a href="https://claim1500.deepfundai.com/" rel="noopener">Claim1500</a>
+        <a href="mailto:support@deepfundai.com">support@deepfundai.com</a>
+      </div>
+      <p>EFW2Sheet Local is a browser-local utility enforced by <code>CSP connect-src 'none'</code>. Not an IRS/SSA-authorized transmitter or tax advisor. Verify final filings in SSA AccuWage Online.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://efw2.deepfundai.com/sitemap.xml

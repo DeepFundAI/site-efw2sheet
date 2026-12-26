@@ -1,0 +1,48 @@
+// EFW2Sheet Local v1.0.0 Free Preview configuration.
+// Strictly locked to "free_preview" with checkoutEnabled: false and zero external network calls.
+window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
+  launchPhase: 'free_preview',
+  productName: 'EFW2Sheet Local',
+  tagline: 'Client-Side SSA Pub 42-007 (TY2026/TY2025) 512-Byte EFW2 Converter, Pre-AccuWage Validator & Form 941 Reconciler',
+  domain: 'https://efw2.deepfundai.com',
+  supportEmail: 'support@deepfundai.com',
+  checkoutEnabled: false,
+  freeTier: {
+    name: 'Free Preview Access',
+    priceUsd: 0,
+    allowReverseInspection: true,
+    allowCsvToEfw2Export: true,
+    allowPreAccuWageChecks: true,
+    allowForm941Reconciliation: true
+  },
+  plannedPricing: {
+    singleEinLifetime: {
+      name: 'Single EIN Lifetime License',
+      priceUsd: 24.9,
+      billing: 'one_time_lifetime',
+      checkoutUrl: '',
+      includes: [
+        'Unlimited employees in browser-local CSV to 512-byte EFW2 generation',
+        'Full SSA Pub 42-007 TY2026 (OBBBA Box 12 TA/TP/TT, Box 14b TTOC, RE PIN) & TY2025 support',
+        'Reverse EFW2-to-Excel CSV export with formula-injection neutralization',
+        'Form 941 Q1-Q4 penny-exact reconciliation and audit report downloads',
+        'One-time purchase — no $99-$399 annual tax-season renewal lock-in'
+      ]
+    },
+    firmMultiEinLifetime: {
+      name: 'CPA & Payroll Firm License',
+      priceUsd: 49.0,
+      billing: 'one_time_lifetime',
+      checkoutUrl: '',
+      includes: [
+        'Everything in Single EIN Lifetime License',
+        'Unlimited client EINs and multi-employer RE..RT batch files',
+        'Multi-seat offline desktop browser workflow for accounting teams'
+      ]
+    },
+    competitorAnchorNote:
+      'One-time $24.90 single EIN ($49.00 firm) license vs. $99-$399/year recurring EFW2 filing utilities.'
+  },
+  legalDisclaimer:
+    '100% browser-local processing enforced via CSP connect-src none. SSNs and payroll files stay in RAM and never leave your device. EFW2Sheet Local is an independent formatting and pre-check utility, not an IRS/SSA-authorized transmitter and not tax or legal advice. Always validate your final file in official SSA AccuWage Online via Business Services Online (BSO) before filing.'
+});

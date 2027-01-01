@@ -16,6 +16,14 @@ import {
   renderKpis, renderIssuesTable, renderSliceInspector,
   renderEmployeesTable, renderReconcileResults, renderForm941Grid
 } from './ui-render.mjs';
+import {
+  resolveAttribution, buildAttributedCheckoutUrl, verifyOfflineLicenseToken,
+  loadVerifiedStoredLicense, saveStoredLicenseToken, clearStoredLicenseToken,
+  consumeUnlockHashAndVerify
+} from './offline-license.mjs';
+import {
+  isEfw2CheckoutEnabled, getMaxFreeEmployees, evaluateEfw2ExportGate
+} from './license-gate.mjs';
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,17 +33,33 @@ const state = {
   revealSsn: false,
   inspectFilename: '',
   inspectText: '',
+  inspectIsSynthetic: true,
   parsed: parseEfw2Text(''),
   validation: { passed: true, errorCount: 0, warningCount: 0, issues: [] },
   selectedRecordIdx: 0,
   highlightRange: null,
   genEmployees: [],
   genCsvErrors: [],
+  genIsSynthetic: true,
   genResult: null,
   genValidation: null,
   quarters941: CLEAN_941_QUARTERS.map((q) => ({ ...q })),
-  lastReconcile: null
+  lastReconcile: null,
+  attribution: { source: '', campaign: '' },
+  license: { active: false, payload: null, reason: 'none' },
+  gateNotice: ''
 };
+
+function getLicenseOpts() {
+  const cfg = window.EFW2SHEET_CHECKOUT_CONFIG || {};
+  const lic = cfg.offlineLicense || {};
+  return {
+    expectedApp: lic.appId || 'efw2',
+    storageKey: lic.storageKey || 'efw2sheet_offline_license_v1',
+    allowedTiers: lic.allowedTiers || ['single_ein', 'firm_multi_ein'],
+    publicKeyJwk: lic.publicKeyJwk || null
+  };
+}
 
 function switchTab(tab) {
   state.activeTab = tab;
@@ -205,11 +229,12 @@ function recompute941() {
   }
 }
 
-function loadCsvString(csvText, label) {
+function loadCsvString(csvText, label, isSynthetic = false) {
   const { records } = parseCsvText(csvText);
   const { employees, parseErrors } = mapCsvRowsToEmployees(records);
   state.genEmployees = employees;
   state.genCsvErrors = parseErrors;
+  state.genIsSynthetic = Boolean(isSynthetic);
   $('genFileStatus').textContent = `Loaded ${employees.length} rows from ${label} in RAM.`;
   recomputeGenerator();
 }
@@ -217,12 +242,15 @@ function loadCsvString(csvText, label) {
 function clearRam() {
   state.inspectFilename = '';
   state.inspectText = '';
+  state.inspectIsSynthetic = true;
   state.selectedRecordIdx = 0;
   state.highlightRange = null;
   state.genEmployees = [];
   state.genCsvErrors = [];
+  state.genIsSynthetic = true;
   state.genResult = null;
   state.genValidation = null;
+  state.gateNotice = '';
   state.quarters941 = Array.from({ length: 4 }, () => ({ box1: '0.00', box2: '0.00', box3: '0.00', box7: '0.00', box5: '0.00' }));
   $('efw2FileInput').value = '';
   $('csvFileInput').value = '';
@@ -238,20 +266,154 @@ function onQuarterChange(qIdx, key, val) {
   recompute941();
 }
 
+function openPricingWithNotice(message) {
+  state.gateNotice = message || '';
+  populatePricingModal();
+  $('pricingModal').hidden = false;
+}
+
+function renderOfflineUnlockSection(cfg, checkoutOn) {
+  const modalCard = $('pricingModal')?.querySelector('.modal-card');
+  const anchorNote = $('pricingAnchorNote');
+  if (!modalCard || !anchorNote) return;
+  let section = $('offlineUnlockSection');
+  if (!section) {
+    section = el('div', { id: 'offlineUnlockSection', className: 'card mt-14' });
+    modalCard.insertBefore(section, anchorNote);
+  }
+  clearEl(section);
+  if (!checkoutOn && !state.license.active) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  const statusEl = el('p', {
+    id: 'offlineLicenseStatus',
+    className: state.license.active ? 'field-hint ok' : 'field-hint',
+    text: state.license.active
+      ? `Active offline license: ${state.license.payload.tier} (${state.license.payload.ord}) — verified locally via ECDSA P-256.`
+      : 'Paste your signed offline code (V1....) to unlock unlimited live employees with Wi-Fi off.'
+  });
+  const codeInput = el('input', {
+    id: 'offlineLicenseInput',
+    type: 'text',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    placeholder: 'V1.<payload>.<signature>'
+  });
+  const unlockBtn = el('button', { type: 'button', className: 'btn-primary', id: 'unlockOfflineBtn', text: 'Unlock Offline' });
+  unlockBtn.addEventListener('click', async () => {
+    const raw = codeInput.value.trim();
+    if (!raw) {
+      statusEl.className = 'field-hint err';
+      statusEl.textContent = 'Paste your V1 offline license code first.';
+      return;
+    }
+    const opts = getLicenseOpts();
+    const res = await verifyOfflineLicenseToken(raw, opts);
+    if (!res.ok) {
+      statusEl.className = 'field-hint err';
+      statusEl.textContent = `Offline license verification failed (${res.reason}).`;
+      return;
+    }
+    saveStoredLicenseToken(opts.storageKey, res.token);
+    state.license = { active: true, payload: res.payload, reason: 'ok' };
+    state.gateNotice = '';
+    populatePricingModal();
+  });
+  const toolbarChildren = [unlockBtn];
+  const portalUrl = cfg.offlineLicense?.activationPortalUrl;
+  if (portalUrl && checkoutOn) {
+    toolbarChildren.push(el('a', {
+      className: 'btn',
+      href: portalUrl,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      text: 'Exchange Creem Key'
+    }));
+  }
+  if (state.license.active) {
+    const clearBtn = el('button', { type: 'button', className: 'btn-ghost', id: 'clearOfflineLicenseBtn', text: 'Remove License' });
+    clearBtn.addEventListener('click', () => {
+      clearStoredLicenseToken(getLicenseOpts().storageKey);
+      state.license = { active: false, payload: null, reason: 'cleared' };
+      populatePricingModal();
+    });
+    toolbarChildren.push(clearBtn);
+  }
+  section.appendChild(el('div', { className: 'field' }, [
+    el('label', { for: 'offlineLicenseInput', text: 'Offline License Code (Zero Network · ECDSA P-256)' }),
+    codeInput
+  ]));
+  section.appendChild(el('div', { className: 'toolbar mt-14' }, toolbarChildren));
+  section.appendChild(statusEl);
+}
+
 function populatePricingModal() {
   const cfg = window.EFW2SHEET_CHECKOUT_CONFIG;
   if (!cfg) return;
+  const checkoutOn = isEfw2CheckoutEnabled(cfg);
+  const modalNotice = $('pricingModal')?.querySelector('.notice');
+  if (modalNotice) {
+    if (state.gateNotice) {
+      modalNotice.className = 'notice notice-err';
+      modalNotice.textContent = state.gateNotice;
+    } else if (state.license.active) {
+      modalNotice.className = 'notice';
+      modalNotice.textContent = `Offline License Active (${state.license.payload.tier}): unlimited live EFW2 & Form 941 exports unlocked locally.`;
+    } else if (checkoutOn) {
+      modalNotice.className = 'notice';
+      modalNotice.textContent = `Free tier includes up to ${getMaxFreeEmployees(cfg)} live employees for CSV->EFW2 and Form 941 exports. Synthetic samples, reverse inspection, and Pre-AccuWage checks remain unlimited and free.`;
+    }
+  }
   const grid = $('pricingTiers');
   clearEl(grid);
   for (const plan of [cfg.plannedPricing.singleEinLifetime, cfg.plannedPricing.firmMultiEinLifetime]) {
-    grid.appendChild(el('div', { className: 'price-tier' }, [
+    const children = [
       el('h4', { text: plan.name }),
       el('div', { className: 'price-num', text: `$${plan.priceUsd.toFixed(2)} once` }),
       el('ul', {}, plan.includes.map((inc) => el('li', { text: inc })))
-    ]));
+    ];
+    if (checkoutOn && plan.checkoutUrl) {
+      const buyHref = buildAttributedCheckoutUrl(plan.checkoutUrl, state.attribution);
+      if (buyHref) {
+        children.push(el('a', {
+          className: 'btn btn-primary mt-14',
+          href: buyHref,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          text: `Buy ${plan.name}`
+        }));
+      }
+    }
+    grid.appendChild(el('div', { className: 'price-tier' }, children));
   }
+  renderOfflineUnlockSection(cfg, checkoutOn);
   $('pricingAnchorNote').textContent = cfg.plannedPricing.competitorAnchorNote;
   $('pricingLegalNote').textContent = cfg.legalDisclaimer;
+  const pricingBtn = $('openPricingBtn');
+  if (pricingBtn && state.license.active) {
+    pricingBtn.textContent = 'Licensed (Offline)';
+  }
+}
+
+async function initOfflineLicense() {
+  const opts = getLicenseOpts();
+  const fromHash = await consumeUnlockHashAndVerify(opts);
+  if (fromHash.attempted) {
+    if (fromHash.ok) {
+      state.license = { active: true, payload: fromHash.payload, reason: 'ok' };
+      state.gateNotice = '';
+      populatePricingModal();
+      return;
+    }
+    state.gateNotice = `Offline unlock link was rejected (${fromHash.reason}).`;
+    populatePricingModal();
+    $('pricingModal').hidden = false;
+  }
+  const stored = await loadVerifiedStoredLicense(opts);
+  state.license = stored;
+  populatePricingModal();
 }
 
 function init() {
@@ -289,6 +451,7 @@ function init() {
     if (!file) return;
     state.inspectFilename = file.name;
     state.inspectText = await file.text();
+    state.inspectIsSynthetic = false;
     state.selectedRecordIdx = 0;
     state.highlightRange = null;
     recomputeInspector();
@@ -297,6 +460,7 @@ function init() {
     const s = getCleanHospitalitySample();
     state.inspectFilename = s.filename;
     state.inspectText = s.text;
+    state.inspectIsSynthetic = true;
     state.selectedRecordIdx = 0;
     state.highlightRange = null;
     state.quarters941 = s.quarters941.map((q) => ({ ...q }));
@@ -307,6 +471,7 @@ function init() {
     const s = getAuditDefectsSample();
     state.inspectFilename = s.filename;
     state.inspectText = s.text;
+    state.inspectIsSynthetic = true;
     state.selectedRecordIdx = 0;
     state.highlightRange = null;
     recomputeInspector();
@@ -324,11 +489,11 @@ function init() {
   $('csvFileInput').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    loadCsvString(await file.text(), file.name);
+    loadCsvString(await file.text(), file.name, false);
   });
   $('loadCsvSampleBtn').addEventListener('click', () => {
     const s = getPayrollCsvSample();
-    loadCsvString(s.text, s.filename);
+    loadCsvString(s.text, s.filename, true);
   });
   $('downloadTemplateBtn').addEventListener('click', () => {
     downloadTextFile('efw2sheet-ty2026-template.csv', buildBlankCsvTemplate(), 'text/csv;charset=utf-8');
@@ -340,6 +505,21 @@ function init() {
   $('downloadEfw2Btn').addEventListener('click', () => {
     recomputeGenerator();
     if (!state.genResult || state.genCsvErrors.length > 0) return;
+    const cfg = window.EFW2SHEET_CHECKOUT_CONFIG;
+    const gate = evaluateEfw2ExportGate({
+      checkoutEnabled: isEfw2CheckoutEnabled(cfg),
+      licenseActive: state.license.active,
+      isSyntheticSample: state.genIsSynthetic,
+      employeeCount: state.genResult.employeeCount,
+      maxFreeEmployees: getMaxFreeEmployees(cfg),
+      action: 'efw2_export'
+    });
+    if (!gate.allowed) {
+      $('genFileStatus').className = 'notice notice-err';
+      $('genFileStatus').textContent = gate.message;
+      openPricingWithNotice(gate.message);
+      return;
+    }
     downloadTextFile(`W2REPORT-TY${state.taxYear}.txt`, state.genResult.text, 'text/plain;charset=ascii');
   });
   $('sendToInspectBtn').addEventListener('click', () => {
@@ -347,6 +527,7 @@ function init() {
     if (!state.genResult || state.genCsvErrors.length > 0) return;
     state.inspectFilename = `generated-TY${state.taxYear}.efw2`;
     state.inspectText = state.genResult.text;
+    state.inspectIsSynthetic = state.genIsSynthetic;
     state.selectedRecordIdx = 0;
     state.highlightRange = null;
     switchTab('inspect');
@@ -366,17 +547,45 @@ function init() {
     renderForm941Grid($('q941GridBody'), state.quarters941, onQuarterChange);
     recompute941();
   });
+  const check941Gate = () => {
+    const cfg = window.EFW2SHEET_CHECKOUT_CONFIG;
+    const empCount = aggregateW2TotalsFromParsed(state.parsed).employeeCount;
+    const gate = evaluateEfw2ExportGate({
+      checkoutEnabled: isEfw2CheckoutEnabled(cfg),
+      licenseActive: state.license.active,
+      isSyntheticSample: state.inspectIsSynthetic,
+      employeeCount: empCount,
+      maxFreeEmployees: getMaxFreeEmployees(cfg),
+      action: 'form941_export'
+    });
+    if (!gate.allowed) {
+      const notice = $('reconcileNotice');
+      if (notice) {
+        notice.hidden = false;
+        notice.className = 'notice notice-err';
+        notice.textContent = gate.message;
+      }
+      openPricingWithNotice(gate.message);
+      return false;
+    }
+    return true;
+  };
   $('export941CsvBtn').addEventListener('click', () => {
-    if (!state.lastReconcile) return;
+    if (!state.lastReconcile || !check941Gate()) return;
     downloadTextFile(`form941-reconciliation-ty${state.taxYear}.csv`, exportReconcileCsv(state.lastReconcile), 'text/csv;charset=utf-8');
   });
   $('export941JsonBtn').addEventListener('click', () => {
-    if (!state.lastReconcile) return;
+    if (!state.lastReconcile || !check941Gate()) return;
     downloadTextFile(`form941-reconciliation-ty${state.taxYear}.json`, exportReconcileJson(state.lastReconcile, { taxYear: state.taxYear }), 'application/json');
   });
 
+  state.attribution = resolveAttribution(window.location.search, { storageKey: 'efw2sheet_attr_v1' });
   populatePricingModal();
-  $('openPricingBtn').addEventListener('click', () => { $('pricingModal').hidden = false; });
+  $('openPricingBtn').addEventListener('click', () => {
+    state.gateNotice = '';
+    populatePricingModal();
+    $('pricingModal').hidden = false;
+  });
   $('closePricingBtn').addEventListener('click', () => { $('pricingModal').hidden = true; });
   $('pricingModal').addEventListener('click', (e) => { if (e.target === $('pricingModal')) $('pricingModal').hidden = true; });
   document.addEventListener('keydown', (e) => {
@@ -388,24 +597,27 @@ function init() {
   const qTab = params.get('tab');
   const qSample = params.get('sample');
   if (qTab || qSample) {
-    window.history.replaceState({}, '', window.location.pathname);
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash || ''}`);
   }
   const clean = getCleanHospitalitySample();
   state.inspectFilename = clean.filename;
   state.inspectText = clean.text;
+  state.inspectIsSynthetic = true;
   state.quarters941 = clean.quarters941.map((q) => ({ ...q }));
   renderForm941Grid($('q941GridBody'), state.quarters941, onQuarterChange);
   if (qSample === 'defects') {
     const def = getAuditDefectsSample();
     state.inspectFilename = def.filename;
     state.inspectText = def.text;
+    state.inspectIsSynthetic = true;
   } else if (qSample === 'csv') {
     const csvS = getPayrollCsvSample();
-    loadCsvString(csvS.text, csvS.filename);
+    loadCsvString(csvS.text, csvS.filename, true);
   }
   recomputeInspector();
   recomputeGenerator();
   if (qTab && ['inspect', 'generate', 'reconcile'].includes(qTab)) switchTab(qTab);
+  void initOfflineLicense();
 }
 
 init();

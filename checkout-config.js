@@ -1,4 +1,4 @@
-// EFW2Sheet Local v1.0.0 Free Preview configuration.
+// EFW2Sheet Local v1.0.2 Free Preview & Plan A2 Offline License configuration.
 // Strictly locked to "free_preview" with checkoutEnabled: false and zero external network calls.
 window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
   launchPhase: 'free_preview',
@@ -10,13 +10,23 @@ window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
   freeTier: {
     name: 'Free Preview Access',
     priceUsd: 0,
+    maxEmployeesForExport: 5,
+    allowSyntheticSamplesUnlimited: true,
     allowReverseInspection: true,
     allowCsvToEfw2Export: true,
     allowPreAccuWageChecks: true,
     allowForm941Reconciliation: true
   },
+  offlineLicense: {
+    appId: 'efw2',
+    storageKey: 'efw2sheet_offline_license_v1',
+    activationPortalUrl: 'https://activate.deepfundai.com/?app=efw2',
+    allowedTiers: ['single_ein', 'firm_multi_ein'],
+    publicKeyJwk: null
+  },
   plannedPricing: {
     singleEinLifetime: {
+      tier: 'single_ein',
       name: 'Single EIN Lifetime License',
       priceUsd: 24.9,
       billing: 'one_time_lifetime',
@@ -30,6 +40,7 @@ window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
       ]
     },
     firmMultiEinLifetime: {
+      tier: 'firm_multi_ein',
       name: 'CPA & Payroll Firm License',
       priceUsd: 49.0,
       billing: 'one_time_lifetime',

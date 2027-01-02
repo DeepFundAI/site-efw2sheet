@@ -163,12 +163,16 @@ export function mapCsvRowsToEmployees(records) {
   return { employees, parseErrors };
 }
 
-export function exportParsedToSafeCsv(parsed) {
+export function exportParsedToSafeCsv(parsed, { maxEmployees = null } = {}) {
   const rows = [];
+  const cap = Number.isInteger(maxEmployees) && maxEmployees > 0 ? maxEmployees : null;
+  let totalEmployees = 0;
   for (const empBlock of parsed.employers) {
     const ein = empBlock.re?.data?.employerEin || '';
     const empName = empBlock.re?.data?.employerName || '';
     for (const item of empBlock.employees) {
+      totalEmployees += 1;
+      if (cap !== null && rows.length >= cap) continue;
       const rw = item.rw.data;
       const ro = item.ro ? item.ro.data : {};
       rows.push([
@@ -190,6 +194,13 @@ export function exportParsedToSafeCsv(parsed) {
         rw.ttocPrimary || '', rw.ttocSecondary || ''
       ]);
     }
+  }
+  if (cap !== null && totalEmployees > cap) {
+    const omitted = totalEmployees - cap;
+    const noticeRow = new Array(EMPLOYEE_CSV_COLUMNS.length).fill('');
+    noticeRow[0] = 'FREE_TIER_LIMIT';
+    noticeRow[1] = `Row ${cap + 1}+ locked (${omitted} more live employee(s) omitted): Unlock full Excel CSV & unlimited live employees — $24.90 once at https://efw2.deepfundai.com/`;
+    rows.push(noticeRow);
   }
   return buildSafeCsv(EMPLOYEE_CSV_COLUMNS, rows);
 }

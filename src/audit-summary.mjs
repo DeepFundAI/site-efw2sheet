@@ -100,11 +100,27 @@ export function redactPiiText(text, parsed = null) {
   return out;
 }
 
-export function buildRedactedAuditSummary(parsed, validation, { taxYear = 2026, severityFilter = 'ALL' } = {}) {
+export function buildRedactedAuditSummary(parsed, validation, { taxYear = 2026, severityFilter = 'ALL', maxEmployees = null } = {}) {
   const safeParsed = parsed || { records: [], employers: [] };
   const safeVal = validation || { passed: true, errorCount: 0, warningCount: 0, issues: [] };
   const filtered = filterIssuesBySeverity(safeVal.issues || [], severityFilter);
   const totalEmployees = (safeParsed.employers || []).reduce((acc, b) => acc + (b.employees?.length || 0), 0);
+  const cap = Number.isInteger(maxEmployees) && maxEmployees > 0 && totalEmployees > maxEmployees ? maxEmployees : null;
+  const lockedLineNos = new Set();
+  if (cap !== null) {
+    let seen = 0;
+    for (const blk of safeParsed.employers || []) {
+      for (const emp of blk.employees || []) {
+        seen += 1;
+        if (seen > cap) {
+          if (emp.rw?.lineNo) lockedLineNos.add(emp.rw.lineNo);
+          if (emp.ro?.lineNo) lockedLineNos.add(emp.ro.lineNo);
+        }
+      }
+    }
+  }
+  const visibleIssues = cap !== null ? filtered.filter((i) => !lockedLineNos.has(i.lineNo)) : filtered;
+  const omittedIssueCount = filtered.length - visibleIssues.length;
   const filterLabel = severityFilter === 'ERROR' ? 'Fatal Only' : (severityFilter === 'WARNING' ? 'Warnings Only' : 'All Findings');
 
   const lines = [
@@ -115,27 +131,36 @@ export function buildRedactedAuditSummary(parsed, validation, { taxYear = 2026, 
     ''
   ];
 
-  if (filtered.length === 0) {
+  if (visibleIssues.length === 0 && cap === null) {
     lines.push('No findings in current severity filter. Ready for official SSA AccuWage Online verification.');
     return lines.join('\n');
   }
 
   const byRule = new Map();
-  for (const iss of filtered) {
+  for (const iss of visibleIssues) {
     const key = `${iss.severity}|${iss.code}`;
     if (!byRule.has(key)) byRule.set(key, { severity: iss.severity, code: iss.code, items: [] });
     byRule.get(key).items.push(iss);
   }
 
-  lines.push('Findings by SSA Rule (fix in source payroll before re-exporting):');
-  for (const grp of byRule.values()) {
-    const sevTag = grp.severity === 'ERROR' ? 'FATAL' : 'WARNING';
-    const guide = RULE_GUIDANCE[grp.code] || 'SSA Pub 42-007 validation discrepancy — inspect record at indicated byte range.';
-    const locs = grp.items.map((i) => `L${i.lineNo} ${i.recordType} bytes ${i.pos}`).join(', ');
-    lines.push(`- [${sevTag}] ${grp.code} (${grp.items.length}x): ${guide}`);
-    lines.push(`  Locations: ${locs}`);
+  if (visibleIssues.length > 0) {
+    lines.push('Findings by SSA Rule (fix in source payroll before re-exporting):');
+    for (const grp of byRule.values()) {
+      const sevTag = grp.severity === 'ERROR' ? 'FATAL' : 'WARNING';
+      const guide = RULE_GUIDANCE[grp.code] || 'SSA Pub 42-007 validation discrepancy — inspect record at indicated byte range.';
+      const locs = grp.items.map((i) => `L${i.lineNo} ${i.recordType} bytes ${i.pos}`).join(', ');
+      lines.push(`- [${sevTag}] ${grp.code} (${grp.items.length}x): ${guide}`);
+      lines.push(`  Locations: ${locs}`);
+    }
+  } else {
+    lines.push(`0 findings in first ${cap} live employees under current filter.`);
   }
   lines.push('', 'Generated 100% locally in browser RAM via https://efw2.deepfundai.com/ (CSP connect-src none).');
 
-  return redactPiiText(lines.join('\n'), safeParsed);
+  let result = redactPiiText(lines.join('\n'), safeParsed);
+  if (cap !== null) {
+    const omittedEmployees = totalEmployees - cap;
+    result += `\n\n[Free Tier Limit — Employee #${cap + 1}+ Omitted (${omittedEmployees} more live employees, ${omittedIssueCount} extra row finding(s))] Unlock full Excel CSV & unlimited live employees — $24.90 once at https://efw2.deepfundai.com/`;
+  }
+  return result;
 }

@@ -199,6 +199,7 @@ function recomputeInspector() {
   $('exportCsvBtn').disabled = totals.employeeCount === 0;
   if ($('copyAuditSummaryBtn')) $('copyAuditSummaryBtn').disabled = state.parsed.records.length === 0;
   if ($('copyAuditStatus')) $('copyAuditStatus').textContent = '';
+  $('inspectStatus').className = 'notice';
   $('inspectStatus').textContent = state.inspectFilename
     ? `Loaded in RAM: ${state.inspectFilename} (${state.parsed.records.length} records)`
     : 'No EFW2 file loaded in RAM.';
@@ -305,6 +306,16 @@ function recomputeGenerator() {
     statusEl.className = 'notice notice-err';
     statusEl.textContent = `Generation blocked — Error: ${msg}`;
     $('genSummary').textContent = `Generation blocked: ${msg}`;
+  }
+  const inlineSingle = $('inlineBuySingleBtn');
+  if (inlineSingle && cfg.plannedPricing?.singleEinLifetime?.checkoutUrl) {
+    const href = buildAttributedCheckoutUrl(cfg.plannedPricing.singleEinLifetime.checkoutUrl, state.attribution);
+    if (href) inlineSingle.setAttribute('href', href);
+  }
+  const inlineFirm = $('inlineBuyFirmBtn');
+  if (inlineFirm && cfg.plannedPricing?.firmMultiEinLifetime?.checkoutUrl) {
+    const href = buildAttributedCheckoutUrl(cfg.plannedPricing.firmMultiEinLifetime.checkoutUrl, state.attribution);
+    if (href) inlineFirm.setAttribute('href', href);
   }
   renderValueBars();
 }
@@ -473,10 +484,10 @@ function populatePricingModal() {
       modalNotice.textContent = state.gateNotice;
     } else if (state.license.active) {
       modalNotice.className = 'notice';
-      modalNotice.textContent = `Offline License Active (${state.license.payload.tier}): unlimited live EFW2 & Form 941 exports unlocked locally.`;
+      modalNotice.textContent = `Offline License Active (${state.license.payload.tier}): unlimited live reverse Excel CSV, 512-byte EFW2 & Form 941 exports unlocked locally.`;
     } else if (checkoutOn) {
       modalNotice.className = 'notice';
-      modalNotice.textContent = `Free tier includes up to ${getMaxFreeEmployees(cfg)} live employees for CSV->EFW2 and Form 941 exports. Synthetic samples, reverse inspection, and Pre-AccuWage checks remain unlimited and free.`;
+      modalNotice.textContent = `Free tier includes up to ${getMaxFreeEmployees(cfg)} live employees for reverse Excel CSV, batch repair reports, CSV->EFW2, and Form 941 exports. Synthetic samples and full on-screen Pre-AccuWage error lists remain unlimited free.`;
     }
   }
   const grid = $('pricingTiers');
@@ -512,6 +523,16 @@ function populatePricingModal() {
       clearEl(pricingBtn);
       pricingBtn.append('Pricing', el('span', { className: 'hide-sm', text: ' · From $24.90' }));
     }
+  }
+  const inlineSingle = $('inlineBuySingleBtn');
+  if (inlineSingle && cfg.plannedPricing?.singleEinLifetime?.checkoutUrl) {
+    const href = buildAttributedCheckoutUrl(cfg.plannedPricing.singleEinLifetime.checkoutUrl, state.attribution);
+    if (href) inlineSingle.setAttribute('href', href);
+  }
+  const inlineFirm = $('inlineBuyFirmBtn');
+  if (inlineFirm && cfg.plannedPricing?.firmMultiEinLifetime?.checkoutUrl) {
+    const href = buildAttributedCheckoutUrl(cfg.plannedPricing.firmMultiEinLifetime.checkoutUrl, state.attribution);
+    if (href) inlineFirm.setAttribute('href', href);
   }
   renderValueBars();
 }
@@ -601,8 +622,28 @@ function init() {
     renderSliceInspector($('sliceSelect'), $('rawStrip'), $('sliceBody'), state.parsed, state.selectedRecordIdx, null);
   });
   $('exportCsvBtn').addEventListener('click', () => {
-    const csv = exportParsedToSafeCsv(state.parsed);
+    const cfg = window.EFW2SHEET_CHECKOUT_CONFIG;
+    const empCount = aggregateW2TotalsFromParsed(state.parsed).employeeCount;
+    const gate = evaluateEfw2ExportGate({
+      checkoutEnabled: isEfw2CheckoutEnabled(cfg),
+      licenseActive: state.license.active,
+      isSyntheticSample: state.inspectIsSynthetic,
+      employeeCount: empCount,
+      maxFreeEmployees: getMaxFreeEmployees(cfg),
+      action: 'reverse_csv'
+    });
+    const csv = exportParsedToSafeCsv(state.parsed, {
+      maxEmployees: gate.truncated ? gate.maxExportRows : null
+    });
     downloadTextFile(`efw2-reversed-ty${state.taxYear}.csv`, csv, 'text/csv;charset=utf-8');
+    if (gate.truncated) {
+      const statusEl = $('inspectStatus');
+      if (statusEl) {
+        statusEl.className = 'notice notice-err';
+        statusEl.textContent = gate.message;
+      }
+      openPricingWithNotice(gate.message);
+    }
   });
   document.querySelectorAll('.sev-filter-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -613,16 +654,29 @@ function init() {
   const copyAuditBtn = $('copyAuditSummaryBtn');
   if (copyAuditBtn) {
     copyAuditBtn.addEventListener('click', async () => {
+      const cfg = window.EFW2SHEET_CHECKOUT_CONFIG;
+      const empCount = aggregateW2TotalsFromParsed(state.parsed).employeeCount;
+      const gate = evaluateEfw2ExportGate({
+        checkoutEnabled: isEfw2CheckoutEnabled(cfg),
+        licenseActive: state.license.active,
+        isSyntheticSample: state.inspectIsSynthetic,
+        employeeCount: empCount,
+        maxFreeEmployees: getMaxFreeEmployees(cfg),
+        action: 'audit_summary_export'
+      });
       const summary = buildRedactedAuditSummary(state.parsed, state.validation, {
         taxYear: state.taxYear,
-        severityFilter: state.issueSeverityFilter
+        severityFilter: state.issueSeverityFilter,
+        maxEmployees: gate.truncated ? gate.maxExportRows : null
       });
       const status = $('copyAuditStatus');
       try {
         await copyTextSafe(summary);
         if (status) {
-          status.className = 'field-hint ok';
-          status.textContent = 'Copied redacted audit summary (0 SSNs / 0 names / 0 wage figures).';
+          status.className = gate.truncated ? 'field-hint err' : 'field-hint ok';
+          status.textContent = gate.truncated
+            ? `Copied redacted report for first ${gate.maxExportRows} live employees (0 SSNs / 0 names). Unlock full Excel CSV & unlimited live employees — $24.90 once.`
+            : 'Copied redacted audit summary (0 SSNs / 0 names / 0 wage figures).';
         }
       } catch {
         if (status) {
@@ -733,6 +787,14 @@ function init() {
     populatePricingModal();
     $('pricingModal').hidden = false;
   });
+  const inlineUnlockBtn = $('inlineUnlockModalBtn');
+  if (inlineUnlockBtn) {
+    inlineUnlockBtn.addEventListener('click', () => {
+      state.gateNotice = '';
+      populatePricingModal();
+      $('pricingModal').hidden = false;
+    });
+  }
   $('closePricingBtn').addEventListener('click', () => { $('pricingModal').hidden = true; });
   $('pricingModal').addEventListener('click', (e) => { if (e.target === $('pricingModal')) $('pricingModal').hidden = true; });
   document.addEventListener('keydown', (e) => {

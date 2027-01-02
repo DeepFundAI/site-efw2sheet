@@ -1,12 +1,12 @@
-// EFW2Sheet Local v1.0.2 Free Preview & Plan A2 Offline License configuration.
-// Strictly locked to "free_preview" with checkoutEnabled: false and zero external network calls.
+// EFW2Sheet Local v1.0.2 Live & Plan A2 Offline License configuration.
+// Zero external network calls enforced via CSP connect-src 'none'; offline ECDSA P-256 verification.
 window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
-  launchPhase: 'free_preview',
+  launchPhase: 'live',
   productName: 'EFW2Sheet Local',
   tagline: 'Client-Side SSA Pub 42-007 (TY2026/TY2025) 512-Byte EFW2 Converter, Pre-AccuWage Validator & Form 941 Reconciler',
   domain: 'https://efw2.deepfundai.com',
   supportEmail: 'support@deepfundai.com',
-  checkoutEnabled: false,
+  checkoutEnabled: true,
   freeTier: {
     name: 'Free Preview Access',
     priceUsd: 0,
@@ -22,7 +22,7 @@ window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
     storageKey: 'efw2sheet_offline_license_v1',
     activationPortalUrl: 'https://activate.deepfundai.com/?app=efw2',
     allowedTiers: ['single_ein', 'firm_multi_ein'],
-    publicKeyJwk: null
+    publicKeyJwk: {'kty': 'EC', 'crv': 'P-256', 'x': 'QainosOhWY0-C6ykAXYL5Fa6M4jjTGDImuq1W4ZQPfQ', 'y': 'UQRqr0aWhjx1SHDRprtNvep7C2G9tpAijxnp6jDQu-4'}
   },
   plannedPricing: {
     singleEinLifetime: {
@@ -30,7 +30,7 @@ window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
       name: 'Single EIN Lifetime License',
       priceUsd: 24.9,
       billing: 'one_time_lifetime',
-      checkoutUrl: '',
+      checkoutUrl: 'https://www.creem.io/product/prod_5hvHDQLJdfIMcg8CXMJHQg',
       includes: [
         'Unlimited employees in browser-local CSV to 512-byte EFW2 generation',
         'Full SSA Pub 42-007 TY2026 (OBBBA Box 12 TA/TP/TT, Box 14b TTOC, RE PIN) & TY2025 support',
@@ -44,7 +44,7 @@ window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
       name: 'CPA & Payroll Firm License',
       priceUsd: 49.0,
       billing: 'one_time_lifetime',
-      checkoutUrl: '',
+      checkoutUrl: 'https://www.creem.io/product/prod_5xsy15cTGLr9EUhgpvhaJV',
       includes: [
         'Everything in Single EIN Lifetime License',
         'Unlimited client EINs and multi-employer RE..RT batch files',

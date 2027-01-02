@@ -73,13 +73,25 @@
         </div>
         <div class="notice" id="inspectStatus">Loading synthetic TY2026 sample in RAM...</div>
         <div class="kpi-grid" id="kpiGrid"></div>
-        <div class="card-head"><h3>Pre-AccuWage Validation Findings (Click row to jump to byte slice)</h3></div>
+        <div class="card-head">
+          <h3>Pre-AccuWage Validation Findings (Click row to jump to byte slice)</h3>
+          <div class="toolbar">
+            <div class="sev-filter-group" role="group" aria-label="Filter findings by severity">
+              <button type="button" class="sev-filter-btn active" id="sevFilterAll" data-sev="ALL" aria-pressed="true">All (0)</button>
+              <button type="button" class="sev-filter-btn" id="sevFilterFatal" data-sev="ERROR" aria-pressed="false">Fatal (0)</button>
+              <button type="button" class="sev-filter-btn" id="sevFilterWarning" data-sev="WARNING" aria-pressed="false">Warning (0)</button>
+            </div>
+            <button type="button" class="btn-ghost" id="copyAuditSummaryBtn">Copy Redacted Audit Summary</button>
+          </div>
+        </div>
+        <p class="field-hint" id="copyAuditStatus" role="status" aria-live="polite"></p>
         <div class="table-wrap">
           <table class="stack-mobile">
             <thead><tr><th>Severity</th><th>Rule</th><th>Line / Rec</th><th>Byte Pos</th><th>Diagnostic</th></tr></thead>
             <tbody id="issuesBody"></tbody>
           </table>
         </div>
+        <div class="value-bar" id="efw2ValueBarInspect" hidden></div>
       </div>
 
       <div class="card">
@@ -142,6 +154,7 @@
             <button type="button" id="sendToInspectBtn" disabled>Send to Inspector</button>
           </div>
         </div>
+        <div class="value-bar" id="efw2ValueBarGenerate" hidden></div>
         <div class="table-wrap">
           <table class="stack-mobile">
             <thead><tr><th>SSN</th><th>Employee</th><th class="num">Box 1</th><th class="num">Box 3 SS</th><th class="num">Box 7 Tips</th><th class="num">TY2026 TP / TT</th><th>TTOC</th></tr></thead>
@@ -176,6 +189,30 @@
             <tbody id="reconcileBody"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <section class="card faq-card" id="buyerFaq" aria-label="Buyer Frequently Asked Questions">
+      <div class="card-head">
+        <h2>Common Buyer &amp; CPA Compliance Questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>How does 3-step offline activation at activate.deepfundai.com work?</summary>
+          <p>1) Complete a one-time purchase via Creem ($24.90 Single EIN or $49.00 CPA Firm). 2) Paste your Creem license key once at <code>activate.deepfundai.com/?app=efw2</code> to mint a signed ECDSA P-256 <code>V1</code> offline token. 3) Click the returned <code>#unlock=</code> link or paste the <code>V1</code> code inside Pricing &rarr; Unlock Offline. After activation, exports work with Wi-Fi completely turned off.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How can our CPA firm verify CSP connect-src 'none' zero-upload security?</summary>
+          <p>Open Browser DevTools &rarr; Network tab (or disconnect Wi-Fi) before loading any W-2 file. Both the HTTP header and HTML Content-Security-Policy lock <code>connect-src 'none'</code>, causing the browser engine itself to block <code>fetch</code>, <code>XHR</code>, <code>WebSocket</code>, and <code>sendBeacon</code>. Payroll rows live only in RAM until you click Clear SSNs from RAM or close the tab.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does $24.90 one-time compare to $399/yr annual EFW2 utilities?</summary>
+          <p>Traditional W-2/EFW2 desktop and SaaS utilities charge $99&ndash;$399 every tax season just to format 512-byte SSA files and reconcile Form 941. EFW2Sheet Local is a one-time lifetime license ($24.90 Single EIN / $49.00 unlimited client EINs) with zero auto-renewal and unlimited TY2025/TY2026 local exports.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What is the 14-day refund policy?</summary>
+          <p>Every license is backed by a 14-day full refund guarantee. If EFW2Sheet Local does not fit your payroll or SSA AccuWage workflow, email <a href="mailto:support@deepfundai.com">support@deepfundai.com</a> with your order receipt within 14 days for a full refund (see <a href="/legal.html">Privacy, Terms &amp; Refunds</a>).</p>
+        </details>
       </div>
     </section>
   </main>

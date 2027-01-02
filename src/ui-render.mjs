@@ -29,11 +29,16 @@ export function renderKpis(container, parsed, validation, totals) {
   }
 }
 
-export function renderIssuesTable(tbody, issues, onSelectIssue) {
+export function renderIssuesTable(tbody, issues, onSelectIssue, emptyText = '') {
   clearEl(tbody);
   if (issues.length === 0) {
     tbody.appendChild(el('tr', {}, [
-      el('td', { colspan: '5', className: 'status-ok', 'data-label': 'Status', text: '0 errors, 0 warnings — Ready for official SSA AccuWage Online verification.' })
+      el('td', {
+        colspan: '5',
+        className: 'status-ok',
+        'data-label': 'Status',
+        text: emptyText || '0 errors, 0 warnings — Ready for official SSA AccuWage Online verification.'
+      })
     ]));
     return;
   }

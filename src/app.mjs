@@ -24,6 +24,9 @@ import {
 import {
   isEfw2CheckoutEnabled, getMaxFreeEmployees, evaluateEfw2ExportGate
 } from './license-gate.mjs';
+import {
+  filterIssuesBySeverity, buildRedactedAuditSummary
+} from './audit-summary.mjs';
 
 const $ = (id) => document.getElementById(id);
 
@@ -47,7 +50,8 @@ const state = {
   lastReconcile: null,
   attribution: { source: '', campaign: '' },
   license: { active: false, payload: null, reason: 'none' },
-  gateNotice: ''
+  gateNotice: '',
+  issueSeverityFilter: 'ALL'
 };
 
 function getLicenseOpts() {
@@ -73,12 +77,30 @@ function switchTab(tab) {
   $('panelReconcile').hidden = tab !== 'reconcile';
 }
 
-function recomputeInspector() {
-  state.parsed = parseEfw2Text(state.inspectText);
-  state.validation = validateParsedEfw2(state.parsed, { expectedYear: state.taxYear });
-  const totals = aggregateW2TotalsFromParsed(state.parsed);
-  renderKpis($('kpiGrid'), state.parsed, state.validation, totals);
-  renderIssuesTable($('issuesBody'), state.validation.issues, (iss) => {
+function syncSeverityFilterUi() {
+  const errs = state.validation.errorCount || 0;
+  const warns = state.validation.warningCount || 0;
+  const total = (state.validation.issues || []).length;
+  const btnAll = $('sevFilterAll');
+  const btnFatal = $('sevFilterFatal');
+  const btnWarn = $('sevFilterWarning');
+  if (btnAll) btnAll.textContent = `All (${total})`;
+  if (btnFatal) btnFatal.textContent = `Fatal (${errs})`;
+  if (btnWarn) btnWarn.textContent = `Warning (${warns})`;
+  document.querySelectorAll('.sev-filter-btn').forEach((btn) => {
+    const on = btn.dataset.sev === state.issueSeverityFilter;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderIssuesView() {
+  syncSeverityFilterUi();
+  const filtered = filterIssuesBySeverity(state.validation.issues || [], state.issueSeverityFilter);
+  const emptyText = state.validation.issues.length > 0
+    ? `0 ${state.issueSeverityFilter === 'ERROR' ? 'fatal errors' : 'warnings'} in current filter (${state.validation.issues.length} total findings).`
+    : '0 errors, 0 warnings — Ready for official SSA AccuWage Online verification.';
+  renderIssuesTable($('issuesBody'), filtered, (iss) => {
     const idx = state.parsed.records.findIndex((r) => r.lineNo === iss.lineNo);
     if (idx >= 0) {
       state.selectedRecordIdx = idx;
@@ -86,13 +108,101 @@ function recomputeInspector() {
       state.highlightRange = m ? { start: parseInt(m[1], 10), end: parseInt(m[2] || m[1], 10) } : null;
       renderSliceInspector($('sliceSelect'), $('rawStrip'), $('sliceBody'), state.parsed, state.selectedRecordIdx, state.highlightRange);
     }
-  });
+  }, emptyText);
+}
+
+function renderValueBarNode(node, headline, detail) {
+  if (!node) return;
+  const cfg = window.EFW2SHEET_CHECKOUT_CONFIG;
+  if (!cfg || !isEfw2CheckoutEnabled(cfg) || state.license.active) {
+    node.hidden = true;
+    clearEl(node);
+    return;
+  }
+  const single = cfg.plannedPricing?.singleEinLifetime;
+  const firm = cfg.plannedPricing?.firmMultiEinLifetime;
+  const singleHref = buildAttributedCheckoutUrl(single?.checkoutUrl, state.attribution);
+  const firmHref = buildAttributedCheckoutUrl(firm?.checkoutUrl, state.attribution);
+  if (!singleHref && !firmHref) {
+    node.hidden = true;
+    clearEl(node);
+    return;
+  }
+  clearEl(node);
+  node.hidden = false;
+  const actions = [];
+  if (singleHref) {
+    actions.push(el('a', {
+      className: 'btn btn-primary',
+      href: singleHref,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      text: `Unlock Single EIN · $${single.priceUsd.toFixed(2)} once`
+    }));
+  }
+  if (firmHref) {
+    actions.push(el('a', {
+      className: 'btn',
+      href: firmHref,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      text: `CPA Firm · $${firm.priceUsd.toFixed(2)} once`
+    }));
+  }
+  node.appendChild(el('div', { className: 'value-bar-copy' }, [
+    el('strong', { text: headline }),
+    el('span', { text: detail })
+  ]));
+  node.appendChild(el('div', { className: 'value-bar-actions' }, actions));
+}
+
+function renderValueBars() {
+  const cfg = window.EFW2SHEET_CHECKOUT_CONFIG;
+  const freeMax = getMaxFreeEmployees(cfg);
+  const errs = state.validation.errorCount || 0;
+  const warns = state.validation.warningCount || 0;
+  const empCount = aggregateW2TotalsFromParsed(state.parsed).employeeCount;
+  const inspectHeadline = (errs + warns) > 0
+    ? `Caught ${errs} fatal & ${warns} warning Pre-AccuWage issue(s) locally — unlock unlimited live W-2 & Form 941 exports (free tier caps live exports at ${freeMax} employees).`
+    : `Checked ${empCount} W-2 employee record(s) in RAM with 0 fatal errors — unlock unlimited live EFW2 & Form 941 exports (free tier caps live exports at ${freeMax} employees).`;
+  const trustLine = 'One-time license (vs. $399/yr software) · 14-day full refund · 3-step offline unlock via activate.deepfundai.com (Buy -> Exchange Key -> Paste V1 code).';
+  renderValueBarNode($('efw2ValueBarInspect'), inspectHeadline, trustLine);
+
+  const genCount = state.genEmployees.length;
+  const genHeadline = genCount > freeMax
+    ? `Loaded ${genCount} payroll rows (exceeds ${freeMax}-employee free live export limit) — unlock unlimited 512-byte TY2026 EFW2 exports once.`
+    : `Free tier exports up to ${freeMax} live employees — need unlimited W-2s or multi-EIN firm batches before the Jan 31 SSA deadline?`;
+  renderValueBarNode($('efw2ValueBarGenerate'), genHeadline, trustLine);
+}
+
+async function copyTextSafe(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    await navigator.clipboard.writeText(text);
+    return true;
+  }
+  const ta = el('textarea', { className: 'sr-only', readonly: 'readonly', text });
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
+  ta.remove();
+  return Boolean(ok);
+}
+
+function recomputeInspector() {
+  state.parsed = parseEfw2Text(state.inspectText);
+  state.validation = validateParsedEfw2(state.parsed, { expectedYear: state.taxYear });
+  const totals = aggregateW2TotalsFromParsed(state.parsed);
+  renderKpis($('kpiGrid'), state.parsed, state.validation, totals);
+  renderIssuesView();
   renderSliceInspector($('sliceSelect'), $('rawStrip'), $('sliceBody'), state.parsed, state.selectedRecordIdx, state.highlightRange);
   renderEmployeesTable($('empBody'), state.parsed, state.revealSsn);
   $('exportCsvBtn').disabled = totals.employeeCount === 0;
+  if ($('copyAuditSummaryBtn')) $('copyAuditSummaryBtn').disabled = state.parsed.records.length === 0;
+  if ($('copyAuditStatus')) $('copyAuditStatus').textContent = '';
   $('inspectStatus').textContent = state.inspectFilename
     ? `Loaded in RAM: ${state.inspectFilename} (${state.parsed.records.length} records)`
     : 'No EFW2 file loaded in RAM.';
+  renderValueBars();
   recompute941();
 }
 
@@ -159,6 +269,7 @@ function recomputeGenerator() {
     $('downloadEfw2Btn').disabled = true;
     $('sendToInspectBtn').disabled = true;
     $('genSummary').textContent = 'Waiting for payroll CSV rows.';
+    renderValueBars();
     return;
   }
 
@@ -195,6 +306,7 @@ function recomputeGenerator() {
     statusEl.textContent = `Generation blocked — Error: ${msg}`;
     $('genSummary').textContent = `Generation blocked: ${msg}`;
   }
+  renderValueBars();
 }
 
 function recompute941() {
@@ -251,6 +363,7 @@ function clearRam() {
   state.genResult = null;
   state.genValidation = null;
   state.gateNotice = '';
+  state.issueSeverityFilter = 'ALL';
   state.quarters941 = Array.from({ length: 4 }, () => ({ box1: '0.00', box2: '0.00', box3: '0.00', box7: '0.00', box5: '0.00' }));
   $('efw2FileInput').value = '';
   $('csvFileInput').value = '';
@@ -400,6 +513,7 @@ function populatePricingModal() {
       pricingBtn.append('Pricing', el('span', { className: 'hide-sm', text: ' · From $24.90' }));
     }
   }
+  renderValueBars();
 }
 
 async function initOfflineLicense() {
@@ -490,6 +604,34 @@ function init() {
     const csv = exportParsedToSafeCsv(state.parsed);
     downloadTextFile(`efw2-reversed-ty${state.taxYear}.csv`, csv, 'text/csv;charset=utf-8');
   });
+  document.querySelectorAll('.sev-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.issueSeverityFilter = btn.dataset.sev || 'ALL';
+      renderIssuesView();
+    });
+  });
+  const copyAuditBtn = $('copyAuditSummaryBtn');
+  if (copyAuditBtn) {
+    copyAuditBtn.addEventListener('click', async () => {
+      const summary = buildRedactedAuditSummary(state.parsed, state.validation, {
+        taxYear: state.taxYear,
+        severityFilter: state.issueSeverityFilter
+      });
+      const status = $('copyAuditStatus');
+      try {
+        await copyTextSafe(summary);
+        if (status) {
+          status.className = 'field-hint ok';
+          status.textContent = 'Copied redacted audit summary (0 SSNs / 0 names / 0 wage figures).';
+        }
+      } catch {
+        if (status) {
+          status.className = 'field-hint err';
+          status.textContent = 'Clipboard permission blocked by browser; retry after focusing the page.';
+        }
+      }
+    });
+  }
 
   $('csvFileInput').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];

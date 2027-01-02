@@ -392,8 +392,13 @@ function populatePricingModal() {
   $('pricingAnchorNote').textContent = cfg.plannedPricing.competitorAnchorNote;
   $('pricingLegalNote').textContent = cfg.legalDisclaimer;
   const pricingBtn = $('openPricingBtn');
-  if (pricingBtn && state.license.active) {
-    pricingBtn.textContent = 'Licensed (Offline)';
+  if (pricingBtn) {
+    if (state.license.active) {
+      pricingBtn.textContent = 'Licensed (Offline)';
+    } else {
+      clearEl(pricingBtn);
+      pricingBtn.append('Pricing', el('span', { className: 'hide-sm', text: ' · From $24.90' }));
+    }
   }
 }
 

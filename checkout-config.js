@@ -8,7 +8,7 @@ window.EFW2SHEET_CHECKOUT_CONFIG = Object.freeze({
   supportEmail: 'support@deepfundai.com',
   checkoutEnabled: true,
   freeTier: {
-    name: 'Free Preview Access',
+    name: 'Free Tier (Up to 5 Live Employees)',
     priceUsd: 0,
     maxEmployeesForExport: 5,
     allowSyntheticSamplesUnlimited: true,
